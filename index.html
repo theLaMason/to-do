@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>jQuery Todo App</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  <style>
+    /* ---------- THEME VARIABLES ---------- */
+    :root {
+      --bg: #f3f4f6;
+      --card-bg: #ffffff;
+      --text: #1f2937;
+      --subtle: #6b7280;
+      --item-bg: #f9fafb;
+      --item-bg-done: #e5e7eb;
+      --accent: #2563eb;
+      --delete: #ef4444;
+      --shadow: rgba(0, 0, 0, 0.08);
+    }
+    body.dark {
+      --bg: #1b1e23;
+      --card-bg: #262a31;
+      --text: #f3f4f6;
+      --subtle: #a1a1aa;
+      --item-bg: #2e333b;
+      --item-bg-done: #3a404a;
+      --accent: #3b82f6;
+      --delete: #f87171;
+      --shadow: rgba(0, 0, 0, 0.4);
+    }
+
+    /* ---------- GLOBAL ---------- */
+    body {
+      font-family: "Inter", sans-serif;
+      background: var(--bg);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      transition: background .3s ease;
+    }
+
+    .container {
+      background: var(--card-bg);
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px var(--shadow);
+      width: 100%;
+      max-width: 450px;
+      transition: background .3s;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--text);
+      font-size: 1.8rem;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ---------- TOGGLE BUTTON ---------- */
+    .toggle-btn {
+      cursor: pointer;
+      background: var(--item-bg);
+      padding: 8px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--subtle);
+      font-size: 14px;
+      color: var(--text);
+      transition: .2s;
+      white-space: nowrap;
+    }
+
+    .toggle-btn:hover {
+      opacity: .8;
+    }
+
+    /* ---------- FORM ---------- */
+    form {
+      display: flex;
+      margin: 20px 0;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--subtle);
+      font-size: 16px;
+      background: var(--item-bg);
+      color: var(--text);
+    }
+
+    input[type="submit"] {
+      padding: 12px 20px;
+      background: var(--accent);
+      border: none;
+      color: white;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: .2s;
+    }
+
+    input[type="submit"]:hover {
+      opacity: .9;
+    }
+
+    /* ---------- TODO LIST ---------- */
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li {
+      background: var(--item-bg);
+      margin-bottom: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background .2s;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    li.completed {
+      text-decoration: line-through;
+      background: var(--item-bg-done);
+      color: var(--subtle);
+    }
+
+    .delete-btn {
+      background: var(--delete);
+      border: none;
+      color: white;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: .2s;
+      font-size: 14px;
+    }
+
+    .delete-btn:hover {
+      opacity: .9;
+    }
+
+    /* ---------- MOBILE ---------- */
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 1.5rem;
+      }
+      .toggle-btn {
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+      input[type="text"] {
+        font-size: 15px;
+      }
+      li {
+        padding: 12px;
+        font-size: .95rem;
+      }
+      .delete-btn {
+        padding: 5px 10px;
+      }
+    }
+  </style>
+</head>
+
+
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1>My To-Do List</h1>
+      <button class="toggle-btn" id="themeToggle">🌙 Dark Mode</button>
+    </div>
+
+    <form id="todo_form">
+      <input type="text" id="todo_entry" placeholder="Add a new task...">
+      <input type="submit" value="Add">
+    </form>
+
+    <ul id="todo_results"></ul>
+  </div>
+
+<script>
+  /* ---------- THEME ---------- */
+  function loadTheme() {
+    const theme = localStorage.getItem("theme");
+    if (theme === "dark") {
+      $("body").addClass("dark");
+      $("#themeToggle").text("☀️ Light Mode");
+    }
+  }
+
+  $("#themeToggle").click(function () {
+    $("body").toggleClass("dark");
+    const isDark = $("body").hasClass("dark");
+    $(this).text(isDark ? "☀️ Light Mode" : "🌙 Dark Mode");
+    localStorage.setItem("theme", isDark ? "dark" : "light");
+  });
+
+  loadTheme();
+
+  /* ---------- TODOS ---------- */
+  function loadTodos() {
+    const todos = JSON.parse(localStorage.getItem("todos")) || [];
+    todos.forEach(t => addTodoToDOM(t.text, t.completed));
+  }
+
+  function saveTodos() {
+    let todos = [];
+    $("#todo_results li").each(function () {
+      todos.push({
+        text: $(this).find(".todo-text").text(),
+        completed: $(this).hasClass("completed")
+      });
+    });
+    localStorage.setItem("todos", JSON.stringify(todos));
+  }
+
+  function addTodoToDOM(text, completed=false) {
+    const item = $(`
+      <li class="${completed ? "completed" : ""}">
+        <span class="todo-text">${text}</span>
+        <button class="delete-btn">Delete</button>
+      </li>
+    `);
+    $("#todo_results").append(item);
+  }
+
+  $("#todo_form").submit(function(e){
+    e.preventDefault();
+    const entry = $("#todo_entry").val().trim();
+    if (entry === "") return;
+    addTodoToDOM(entry);
+    saveTodos();
+    $("#todo_entry").val("");
+  });
+
+  $("#todo_results").on("click", ".todo-text", function(){
+    $(this).parent().toggleClass("completed");
+    saveTodos();
+  });
+
+  $("#todo_results").on("click", ".delete-btn", function(){
+    $(this).parent().fadeOut(150, function(){
+      $(this).remove();
+      saveTodos();
+    });
+  });
+
+  loadTodos();
+</script>
+
+</body>
+</html>
+
